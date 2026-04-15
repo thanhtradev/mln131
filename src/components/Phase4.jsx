@@ -238,7 +238,7 @@ export default function Phase4({ state, dispatch, audio }) {
               borderRadius: '4px',
             }}>
               📋 Kéo để sắp xếp đúng thứ tự ưu tiên.<br />
-              <span style={{ color: '#ffd700' }}>Nguyên tắc MLN: Tư tưởng → Nhận thức → Pháp lý</span>
+              <span style={{ color: '#ffd700' }}>Nguyên tắc: Tư tưởng → Nhận thức → Pháp lý</span>
             </div>
 
             <DndContext
