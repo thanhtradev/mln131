@@ -76,6 +76,11 @@ function BankContent({ content }) {
         <span style={{ color: '#888', fontSize: '0.85rem' }}>TỔNG THIỆT HẠI: </span>
         <span style={{ color: '#ff2222', fontWeight: 'bold', fontSize: '1.1rem' }}>{content.total}</span>
       </div>
+      {content.balance && (
+        <div style={{ marginTop: '6px', textAlign: 'right', fontSize: '0.8rem', color: '#888' }}>
+          {content.balance}
+        </div>
+      )}
     </div>
   )
 }

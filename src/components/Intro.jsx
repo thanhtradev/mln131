@@ -2,22 +2,21 @@ import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 
 const LINES = [
-  'PHÒNG ĐIỀU TRA — MÃ VỤ ÁN: ÁSGTT-2024',
-  '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+  '12:47 SA.',
   '',
-  'NẠN NHÂN: NGUYỄN VĂN MINH, 21 tuổi, sinh viên năm 3',
-  "TÌNH TRẠNG: Bị lôi kéo vào nhóm tâm linh 'Ánh Sáng Tâm Linh'",
-  'THIỆT HẠI: 3.200.000đ và tiếp tục tăng',
+  'Em trai bạn — Minh, 21 tuổi —',
+  'vừa chuyển 3.200.000đ cho một người lạ trên mạng.',
   '',
-  'NHIỆM VỤ: Phân tích 4 hồ sơ bằng chứng.',
-  'Xác định nguồn gốc, ranh giới pháp lý,',
-  'và phương án giải cứu.',
+  "Em nói đó là 'tín ngưỡng truyền thống'.",
+  'Em nói không ai có quyền can thiệp.',
   '',
-  '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+  '━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
+  '',
+  'Bạn có đến gặp em không?',
 ]
 
-const CHAR_DELAY = 30
-const LINE_DELAY = 80
+const CHAR_DELAY = 28
+const LINE_PAUSE = 60
 
 export default function Intro({ onStart }) {
   const [visibleLines, setVisibleLines] = useState([])
@@ -27,19 +26,19 @@ export default function Intro({ onStart }) {
 
   useEffect(() => {
     if (typingLine >= LINES.length) {
-      setTimeout(() => setShowButton(true), 400)
+      setTimeout(() => setShowButton(true), 500)
       return
     }
 
     const line = LINES[typingLine]
 
     if (line === '') {
-      setTimeout(() => {
+      const t = setTimeout(() => {
         setVisibleLines(prev => [...prev, ''])
         setTypingLine(prev => prev + 1)
         setTypingText('')
-      }, LINE_DELAY)
-      return
+      }, LINE_PAUSE)
+      return () => clearTimeout(t)
     }
 
     let charIdx = 0
@@ -54,7 +53,7 @@ export default function Intro({ onStart }) {
           setVisibleLines(prev => [...prev, line])
           setTypingLine(prev => prev + 1)
           setTypingText('')
-        }, LINE_DELAY)
+        }, LINE_PAUSE)
       }
     }, CHAR_DELAY)
 
@@ -74,17 +73,18 @@ export default function Intro({ onStart }) {
       <div style={{
         fontFamily: "'IBM Plex Mono', 'Courier New', monospace",
         color: '#ff3333',
-        maxWidth: '600px',
+        maxWidth: '560px',
         width: '90%',
         padding: '24px',
       }}>
         {visibleLines.map((line, i) => (
-          <div key={i} style={{ lineHeight: 2, whiteSpace: 'pre' }}>
+          <div key={i} style={{ lineHeight: 2.2, whiteSpace: 'pre' }}>
             {line}
           </div>
         ))}
+
         {typingLine < LINES.length && (
-          <div style={{ lineHeight: 2, whiteSpace: 'pre' }}>
+          <div style={{ lineHeight: 2.2, whiteSpace: 'pre' }}>
             {typingText}
             <span style={{ animation: 'blink 0.7s infinite' }}>█</span>
           </div>
@@ -94,8 +94,8 @@ export default function Intro({ onStart }) {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.5 }}
-            style={{ marginTop: '32px', textAlign: 'center' }}
+            transition={{ duration: 0.6 }}
+            style={{ marginTop: '40px', textAlign: 'center' }}
           >
             <button
               onClick={onStart}
@@ -105,21 +105,21 @@ export default function Intro({ onStart }) {
                 color: '#ff3333',
                 background: 'transparent',
                 border: '1px solid #ff3333',
-                padding: '12px 32px',
+                padding: '14px 36px',
                 cursor: 'pointer',
-                letterSpacing: '0.1em',
+                letterSpacing: '0.08em',
                 transition: 'all 0.2s',
               }}
               onMouseEnter={e => {
-                e.target.style.background = '#ff3333'
-                e.target.style.color = '#000'
+                e.currentTarget.style.background = '#ff3333'
+                e.currentTarget.style.color = '#000'
               }}
               onMouseLeave={e => {
-                e.target.style.background = 'transparent'
-                e.target.style.color = '#ff3333'
+                e.currentTarget.style.background = 'transparent'
+                e.currentTarget.style.color = '#ff3333'
               }}
             >
-              [ MỞ HỒ SƠ ĐIỀU TRA ]
+              [ CÓ — ĐI VÀO PHÒNG MINH ]
             </button>
           </motion.div>
         )}

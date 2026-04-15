@@ -45,45 +45,29 @@ function reducer(state, action) {
       return {
         ...state,
         connections: [...state.connections, ...action.connections],
-        pendingStamp: 'RESOLVED',
+        pendingStamp: 'DA_HIEU',
       }
 
     case 'PHASE2_UPDATE':
       return { ...state, phase2Result: action.result }
 
     case 'PHASE2_ATTEMPT':
-      return {
-        ...state,
-        attempts: { ...state.attempts, p2: state.attempts.p2 + 1 },
-      }
+      return { ...state, attempts: { ...state.attempts, p2: state.attempts.p2 + 1 } }
 
     case 'PHASE2_CORRECT':
-      return { ...state, pendingStamp: 'ANALYZED' }
-
-    case 'PHASE3_UPDATE':
-      return { ...state, phase3Result: action.result }
+      return { ...state, pendingStamp: 'BAY_DA_LO' }
 
     case 'PHASE3_ATTEMPT':
-      return {
-        ...state,
-        attempts: { ...state.attempts, p3: state.attempts.p3 + 1 },
-      }
+      return { ...state, attempts: { ...state.attempts, p3: state.attempts.p3 + 1 } }
 
     case 'PHASE3_CORRECT':
-      return {
-        ...state,
-        connections: [...state.connections, ...action.connections],
-        pendingStamp: 'VERIFIED',
-      }
+      return { ...state, pendingStamp: 'DA_HIEU_LUAT' }
 
     case 'PHASE4_UPDATE':
       return { ...state, phase4Order: action.order }
 
     case 'PHASE4_ATTEMPT':
-      return {
-        ...state,
-        attempts: { ...state.attempts, p4: state.attempts.p4 + 1 },
-      }
+      return { ...state, attempts: { ...state.attempts, p4: state.attempts.p4 + 1 } }
 
     case 'PHASE4_CORRECT':
       return { ...state, pendingStamp: 'CASE_CLOSED' }

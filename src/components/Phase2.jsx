@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useEffect } from 'react'
+import { motion } from 'framer-motion'
 import {
   DndContext,
   DragOverlay,
@@ -13,10 +13,7 @@ import { PHASE2_MESSAGES } from '../data/gameData.js'
 
 function DraggableMessage({ msg, isDragging }) {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: msg.id })
-
-  const style = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
-    : {}
+  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : {}
 
   return (
     <div
@@ -40,7 +37,7 @@ function DraggableMessage({ msg, isDragging }) {
       {...listeners}
       {...attributes}
     >
-      <span style={{ fontSize: '1.2rem', flexShrink: 0 }}>{msg.sender}</span>
+      <span style={{ fontSize: '1.1rem', flexShrink: 0 }}>{msg.sender}</span>
       <span style={{ lineHeight: 1.5 }}>{msg.text}</span>
     </div>
   )
@@ -48,7 +45,6 @@ function DraggableMessage({ msg, isDragging }) {
 
 function DropZone({ id, label, color, children }) {
   const { setNodeRef, isOver } = useDroppable({ id })
-
   return (
     <div
       ref={setNodeRef}
@@ -59,22 +55,44 @@ function DropZone({ id, label, color, children }) {
         padding: '12px',
         background: isOver ? `${color}11` : '#0d0d0d',
         transition: 'all 0.2s',
-        minHeight: '120px',
+        minHeight: '110px',
       }}
     >
       <div style={{
         color,
         fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: '0.75rem',
-        letterSpacing: '0.1em',
+        fontSize: '0.72rem',
+        letterSpacing: '0.08em',
         marginBottom: '10px',
         textAlign: 'center',
       }}>
         {label}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        {children}
-      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>{children}</div>
+    </div>
+  )
+}
+
+function MiniTimer({ seconds }) {
+  const isLow = seconds <= 20
+  const isWarning = seconds <= 10
+
+  return (
+    <div style={{
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: '6px',
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '0.78rem',
+      color: isWarning ? '#ff3333' : isLow ? '#ffaa00' : '#ff6600',
+      animation: isWarning ? 'blink 0.6s infinite' : 'none',
+      border: `1px solid ${isWarning ? '#ff3333' : '#ff660066'}`,
+      padding: '2px 10px',
+      borderRadius: '3px',
+      background: isWarning ? '#1a0000' : 'transparent',
+    }}>
+      ⚠️ Thầy Thanh đang gọi vào... {String(Math.floor(seconds / 60)).padStart(1, '0')}:{String(seconds % 60).padStart(2, '0')}
+      <style>{`@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }`}</style>
     </div>
   )
 }
@@ -85,33 +103,40 @@ export default function Phase2({ state, dispatch, audio }) {
   const [draggingId, setDraggingId] = useState(null)
   const [feedback, setFeedback] = useState(null)
   const [shake, setShake] = useState(false)
+  const [miniTimer, setMiniTimer] = useState(90)
+  const [timerExpired, setTimerExpired] = useState(false)
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+
+  // 90s mini countdown
+  useEffect(() => {
+    if (feedback?.type === 'correct') return
+    if (miniTimer <= 0) {
+      setTimerExpired(true)
+      return
+    }
+    const t = setInterval(() => setMiniTimer(prev => prev - 1), 1000)
+    return () => clearInterval(t)
+  }, [miniTimer, feedback])
 
   const unplaced = PHASE2_MESSAGES.filter(m => !placements[m.id])
   const inTinNguong = PHASE2_MESSAGES.filter(m => placements[m.id] === 'tin_nguong')
   const inMeTin = PHASE2_MESSAGES.filter(m => placements[m.id] === 'me_tin')
-
   const allPlaced = Object.keys(placements).length === PHASE2_MESSAGES.length
-
-  const handleDragStart = ({ active }) => setDraggingId(active.id)
 
   const handleDragEnd = ({ active, over }) => {
     setDraggingId(null)
     if (!over) return
     const zone = over.id
     if (zone === 'tin_nguong' || zone === 'me_tin') {
-      setPlacements(prev => ({ ...prev, [active.id]: zone }))
-      dispatch({ type: 'PHASE2_UPDATE', result: { ...placements, [active.id]: zone } })
+      const next = { ...placements, [active.id]: zone }
+      setPlacements(next)
+      dispatch({ type: 'PHASE2_UPDATE', result: next })
     }
   }
 
   const handleCheck = () => {
-    let correct = 0
-    PHASE2_MESSAGES.forEach(msg => {
-      if (placements[msg.id] === msg.correct) correct++
-    })
-
+    const correct = PHASE2_MESSAGES.filter(m => placements[m.id] === m.correct).length
     if (correct >= 5) {
       setFeedback({ type: 'correct', correct })
       audio.playCorrect()
@@ -121,143 +146,163 @@ export default function Phase2({ state, dispatch, audio }) {
       setShake(true)
       audio.playWrong()
       dispatch({ type: 'PHASE2_ATTEMPT' })
-      setTimeout(() => setShake(false), 500)
+      setTimeout(() => { setShake(false); setFeedback(null) }, 700)
     }
   }
 
   const showHint = attempts.p2 >= 3
   const draggingMsg = PHASE2_MESSAGES.find(m => m.id === draggingId)
 
+  const placedItemStyle = (msg) => {
+    const isCorrect = feedback && placements[msg.id] === msg.correct
+    return {
+      background: isCorrect ? '#001a0a' : '#111',
+      border: `1px solid ${isCorrect ? '#00cc44' : feedback?.type === 'wrong' ? '#cc4444' : '#333'}`,
+      borderRadius: '6px',
+      padding: '6px 10px',
+      fontFamily: "'IBM Plex Mono', monospace",
+      fontSize: '0.72rem',
+      color: '#d4c5a9',
+      lineHeight: 1.4,
+      display: 'flex',
+      gap: '6px',
+    }
+  }
+
   return (
-    <div style={{ height: '100%', overflow: 'auto', padding: '16px' }}>
-      <DndContext
-        sensors={sensors}
-        collisionDetection={pointerWithin}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-      >
-        <div style={{ display: 'flex', gap: '16px', height: '100%' }}>
-          {/* Unplaced messages */}
-          <div style={{ flex: '0 0 42%' }}>
-            <div style={{
-              color: '#888',
-              fontFamily: "'IBM Plex Mono', monospace",
-              fontSize: '0.75rem',
-              marginBottom: '10px',
-              letterSpacing: '0.1em',
-            }}>
-              📨 TIN NHẮN ({unplaced.length} còn lại)
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      {/* Mini timer bar */}
+      <div style={{
+        padding: '6px 16px',
+        background: '#0a0a0a',
+        borderBottom: '1px solid #222',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+      }}>
+        <div style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: '0.7rem', color: '#666' }}>
+          Scroll điện thoại Minh — phân loại nhanh trước khi Thầy Thanh gọi đến...
+        </div>
+        {!feedback && <MiniTimer seconds={miniTimer} />}
+        {timerExpired && !feedback && (
+          <div style={{
+            fontFamily: "'IBM Plex Mono', monospace",
+            fontSize: '0.72rem',
+            color: '#ff3333',
+            border: '1px solid #ff3333',
+            padding: '2px 10px',
+            animation: 'blink 0.8s infinite',
+          }}>
+            📞 THẦY THANH ĐANG GỌI...
+          </div>
+        )}
+      </div>
+
+      <div style={{ flex: 1, overflow: 'auto', padding: '14px' }}>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={pointerWithin}
+          onDragStart={({ active }) => setDraggingId(active.id)}
+          onDragEnd={handleDragEnd}
+        >
+          <div style={{ display: 'flex', gap: '14px', minHeight: '100%' }}>
+            {/* Unplaced */}
+            <div style={{ flex: '0 0 42%' }}>
+              <div style={{
+                color: '#666',
+                fontFamily: "'IBM Plex Mono', monospace",
+                fontSize: '0.7rem',
+                marginBottom: '10px',
+              }}>
+                📨 TIN NHẮN ({unplaced.length} còn lại)
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {unplaced.map(msg => (
+                  <DraggableMessage key={msg.id} msg={msg} isDragging={draggingId === msg.id} />
+                ))}
+              </div>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {unplaced.map(msg => (
-                <DraggableMessage key={msg.id} msg={msg} isDragging={draggingId === msg.id} />
-              ))}
+
+            {/* Drop zones */}
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <DropZone id="tin_nguong" label="📁 TÍN NGƯỠNG HỢP PHÁP" color="#00cc44">
+                {inTinNguong.map(msg => (
+                  <div key={msg.id} style={placedItemStyle(msg)}>
+                    <span>{msg.sender}</span>
+                    <span>{msg.text}</span>
+                  </div>
+                ))}
+              </DropZone>
+
+              <DropZone id="me_tin" label="🪤 BẪY — MÊ TÍN DỊ ĐOAN" color="#cc0000">
+                {inMeTin.map(msg => (
+                  <div key={msg.id} style={placedItemStyle(msg)}>
+                    <span>{msg.sender}</span>
+                    <span>{msg.text}</span>
+                  </div>
+                ))}
+              </DropZone>
+
+              {showHint && (
+                <div style={{
+                  background: '#1a1000',
+                  border: '1px solid #aa6600',
+                  padding: '10px',
+                  fontSize: '0.72rem',
+                  color: '#ffaa44',
+                  fontFamily: "'IBM Plex Mono', monospace",
+                  borderRadius: '4px',
+                  lineHeight: 1.6,
+                }}>
+                  💡 Tín ngưỡng = lòng biết ơn, hướng thiện, KHÔNG đòi tiền.
+                  Mê tín = đe dọa, ép buộc, trục lợi kinh tế.
+                </div>
+              )}
+
+              {allPlaced && feedback?.type !== 'correct' && (
+                <motion.button
+                  animate={shake ? { x: [-8, 8, -8, 8, 0] } : { x: 0 }}
+                  onClick={handleCheck}
+                  style={{
+                    background: '#cc0000',
+                    border: 'none',
+                    color: '#fff',
+                    padding: '10px',
+                    cursor: 'pointer',
+                    fontFamily: "'IBM Plex Mono', monospace",
+                    fontSize: '0.82rem',
+                    letterSpacing: '0.1em',
+                    borderRadius: '2px',
+                  }}
+                >
+                  KIỂM TRA
+                </motion.button>
+              )}
             </div>
           </div>
 
-          {/* Drop zones */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <DropZone id="tin_nguong" label="📁 TÍN NGƯỠNG HỢP PHÁP" color="#00cc44">
-              {inTinNguong.map(msg => (
-                <div
-                  key={msg.id}
-                  style={{
-                    background: feedback?.type === 'correct' && msg.correct === 'tin_nguong' ? '#001a00' :
-                                feedback?.type === 'wrong' && placements[msg.id] !== msg.correct ? '#1a0000' : '#112211',
-                    border: `1px solid ${feedback && placements[msg.id] === msg.correct ? '#00cc44' : feedback ? '#cc0000' : '#226622'}`,
-                    borderRadius: '6px',
-                    padding: '6px 10px',
-                    fontFamily: "'IBM Plex Mono', monospace",
-                    fontSize: '0.75rem',
-                    color: '#d4c5a9',
-                    cursor: 'default',
-                  }}
-                >
-                  {msg.sender} {msg.text}
-                </div>
-              ))}
-            </DropZone>
-
-            <DropZone id="me_tin" label="📁 MÊ TÍN DỊ ĐOAN" color="#cc0000">
-              {inMeTin.map(msg => (
-                <div
-                  key={msg.id}
-                  style={{
-                    background: feedback?.type === 'correct' && msg.correct === 'me_tin' ? '#1a0000' :
-                                feedback?.type === 'wrong' && placements[msg.id] !== msg.correct ? '#1a0000' : '#221111',
-                    border: `1px solid ${feedback && placements[msg.id] === msg.correct ? '#00cc44' : feedback ? '#cc0000' : '#662222'}`,
-                    borderRadius: '6px',
-                    padding: '6px 10px',
-                    fontFamily: "'IBM Plex Mono', monospace",
-                    fontSize: '0.75rem',
-                    color: '#d4c5a9',
-                    cursor: 'default',
-                  }}
-                >
-                  {msg.sender} {msg.text}
-                </div>
-              ))}
-            </DropZone>
-
-            {showHint && (
+          <DragOverlay>
+            {draggingMsg && (
               <div style={{
-                background: '#2a1a00',
-                border: '1px solid #aa6600',
-                padding: '10px',
-                fontSize: '0.75rem',
-                color: '#ffaa44',
+                background: '#1a1a2e',
+                border: '1px solid #ffd700',
+                borderRadius: '8px',
+                padding: '10px 14px',
+                display: 'flex',
+                gap: '10px',
                 fontFamily: "'IBM Plex Mono', monospace",
-                borderRadius: '4px',
+                fontSize: '0.8rem',
+                color: '#d4c5a9',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
+                pointerEvents: 'none',
               }}>
-                💡 Tín ngưỡng = lòng biết ơn, hướng thiện, KHÔNG đòi tiền.
-                Mê tín = đe dọa, trục lợi, ép nộp tiền.
+                <span>{draggingMsg.sender}</span>
+                <span>{draggingMsg.text}</span>
               </div>
             )}
-
-            {allPlaced && feedback?.type !== 'correct' && (
-              <motion.button
-                animate={shake ? { x: [-8, 8, -8, 8, 0] } : { x: 0 }}
-                onClick={handleCheck}
-                style={{
-                  background: '#cc0000',
-                  border: 'none',
-                  color: '#fff',
-                  padding: '10px',
-                  cursor: 'pointer',
-                  fontFamily: "'IBM Plex Mono', monospace",
-                  fontSize: '0.85rem',
-                  letterSpacing: '0.1em',
-                  borderRadius: '2px',
-                }}
-              >
-                KIỂM TRA PHÂN LOẠI
-              </motion.button>
-            )}
-          </div>
-        </div>
-
-        <DragOverlay>
-          {draggingMsg && (
-            <div style={{
-              background: '#1a1a2e',
-              border: '1px solid #ffd700',
-              borderRadius: '8px',
-              padding: '10px 14px',
-              display: 'flex',
-              gap: '10px',
-              fontFamily: "'IBM Plex Mono', monospace",
-              fontSize: '0.8rem',
-              color: '#d4c5a9',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
-              opacity: 0.9,
-              pointerEvents: 'none',
-            }}>
-              <span>{draggingMsg.sender}</span>
-              <span>{draggingMsg.text}</span>
-            </div>
-          )}
-        </DragOverlay>
-      </DndContext>
+          </DragOverlay>
+        </DndContext>
+      </div>
     </div>
   )
 }

@@ -2,9 +2,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useEffect } from 'react'
 
 const STAMP_CONFIG = {
-  RESOLVED: { label: 'RESOLVED', color: '#00cc44' },
-  ANALYZED: { label: 'ANALYZED', color: '#0088ff' },
-  VERIFIED: { label: 'VERIFIED', color: '#ffaa00' },
+  DA_HIEU: { label: 'ĐÃ HIỂU', color: '#00cc44' },
+  BAY_DA_LO: { label: 'BẪY ĐÃ LỘ', color: '#ff6600' },
+  DA_HIEU_LUAT: { label: 'ĐÃ HIỂU LUẬT', color: '#ffaa00' },
   CASE_CLOSED: { label: 'CASE CLOSED', color: '#cc0000' },
 }
 
@@ -27,7 +27,7 @@ export default function StampOverlay({ stamp, onDone }) {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0,0,0,0.5)',
+            background: 'rgba(0,0,0,0.55)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -43,14 +43,14 @@ export default function StampOverlay({ stamp, onDone }) {
               border: `6px solid ${config.color}`,
               color: config.color,
               fontFamily: 'Impact, Arial Black, sans-serif',
-              fontSize: stamp === 'CASE_CLOSED' ? '3.5rem' : '3rem',
+              fontSize: stamp === 'CASE_CLOSED' ? '3.2rem' : '2.8rem',
               fontWeight: 900,
-              letterSpacing: '0.1em',
+              letterSpacing: '0.08em',
               textTransform: 'uppercase',
-              padding: '16px 32px',
-              textShadow: `0 0 20px ${config.color}44`,
-              boxShadow: `0 0 30px ${config.color}44`,
-              background: 'rgba(0,0,0,0.7)',
+              padding: '16px 36px',
+              textShadow: `0 0 20px ${config.color}55`,
+              boxShadow: `0 0 40px ${config.color}44`,
+              background: 'rgba(0,0,0,0.8)',
             }}
           >
             {config.label}

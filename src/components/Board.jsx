@@ -8,23 +8,22 @@ import Phase3 from './Phase3.jsx'
 import Phase4 from './Phase4.jsx'
 
 const PHASE_LABELS = {
-  phase1: 'GIAI ĐOẠN 1/4 — THU THẬP BẰNG CHỨNG',
-  phase2: 'GIAI ĐOẠN 2/4 — PHÂN LOẠI BẰNG CHỨNG',
-  phase3: 'GIAI ĐOẠN 3/4 — ĐỐI CHIẾU PHÁP LÝ',
-  phase4: 'GIAI ĐOẠN 4/4 — LẬP PHƯƠNG ÁN GIẢI CỨU',
+  phase1: 'GIAI ĐOẠN 1/4 — HIỂU EM',
+  phase2: 'GIAI ĐOẠN 2/4 — NHẬN DIỆN BẪY',
+  phase3: 'GIAI ĐOẠN 3/4 — BIẾT LUẬT',
+  phase4: 'GIAI ĐOẠN 4/4 — GIẢI CỨU MINH',
 }
 
 const STAMP_TO_NEXT_PHASE = {
-  RESOLVED: 'phase2',
-  ANALYZED: 'phase3',
-  VERIFIED: 'phase4',
+  DA_HIEU: 'phase2',
+  BAY_DA_LO: 'phase3',
+  DA_HIEU_LUAT: 'phase4',
   CASE_CLOSED: 'ending',
 }
 
 export default function Board({ state, dispatch, audio, onEnding }) {
   const [muted, setMuted] = useState(false)
 
-  // Use refs so handleStampDone stays stable across timer ticks
   const audioRef = useRef(audio)
   audioRef.current = audio
   const onEndingRef = useRef(onEnding)
@@ -43,10 +42,10 @@ export default function Board({ state, dispatch, audio, onEnding }) {
       setTimeout(() => {
         dispatch({ type: 'STOP_TIMER' })
         onEndingRef.current()
-      }, 2000)
+      }, 2500)
     } else {
       const nextPhase = STAMP_TO_NEXT_PHASE[stamp]
-      if (nextPhase && nextPhase !== 'ending') {
+      if (nextPhase) {
         setTimeout(() => dispatch({ type: 'ADVANCE_PHASE', phase: nextPhase }), 300)
       }
     }
@@ -76,17 +75,17 @@ export default function Board({ state, dispatch, audio, onEnding }) {
         <div style={{
           fontFamily: "'IBM Plex Mono', 'Courier New', monospace",
           color: '#ff3333',
-          fontSize: '0.85rem',
-          letterSpacing: '0.15em',
+          fontSize: '0.82rem',
+          letterSpacing: '0.1em',
         }}>
-          🔴 CLASSIFIED — VỤ ÁN: ÁSGTT-2024
+          🔴 VỤ ÁN: ÁSGTT-2024 — ANH/CHỊ CỦA MINH
         </div>
 
         <div style={{
           fontFamily: "'IBM Plex Mono', monospace",
           color: '#888',
-          fontSize: '0.8rem',
-          letterSpacing: '0.05em',
+          fontSize: '0.78rem',
+          letterSpacing: '0.04em',
           textAlign: 'center',
         }}>
           {phaseLabel}

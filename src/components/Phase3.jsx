@@ -1,306 +1,357 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import {
-  DndContext,
-  DragOverlay,
-  pointerWithin,
-  useSensor,
-  useSensors,
-  PointerSensor,
-} from '@dnd-kit/core'
-import { useDraggable, useDroppable } from '@dnd-kit/core'
-import { PHASE3_SITUATIONS, PHASE3_LAW_FILE } from '../data/gameData.js'
-import EvidenceCard from './EvidenceCard.jsx'
-import FileViewer from './FileViewer.jsx'
+import { motion, AnimatePresence } from 'framer-motion'
+import { PHASE3_LAW_FILE, PHASE3_SITUATIONS } from '../data/gameData.js'
 
-function DraggableSituation({ sit, isDragging }) {
-  const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: sit.id })
+const FONT = "'IBM Plex Mono', monospace"
 
-  const style = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
-    : {}
-
+function LawReference({ expanded, onToggle }) {
+  const { content } = PHASE3_LAW_FILE
   return (
-    <div
-      ref={setNodeRef}
-      style={{
-        ...style,
-        opacity: isDragging ? 0.4 : 1,
-        background: sit.color,
-        border: '1px solid #c8a84b',
-        borderRadius: '4px',
-        padding: '10px 12px',
-        cursor: 'grab',
-        fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: '0.8rem',
-        color: '#2a1a00',
-        userSelect: 'none',
-        boxShadow: '2px 3px 6px rgba(0,0,0,0.4)',
-        maxWidth: '220px',
-        lineHeight: 1.5,
-      }}
-      {...listeners}
-      {...attributes}
-    >
-      📌 {sit.text}
+    <div style={{
+      border: '1px solid #444',
+      borderRadius: '4px',
+      overflow: 'hidden',
+      marginBottom: '12px',
+    }}>
+      <button
+        onClick={onToggle}
+        style={{
+          width: '100%',
+          background: '#111',
+          border: 'none',
+          padding: '8px 12px',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          fontFamily: FONT,
+          fontSize: '0.75rem',
+          color: '#ffd700',
+          textAlign: 'left',
+        }}
+      >
+        <span>📚</span>
+        <span>LUẬT TÍN NGƯỠNG, TÔN GIÁO 2016</span>
+        <span style={{ marginLeft: 'auto', opacity: 0.6 }}>{expanded ? '▲' : '▼'}</span>
+      </button>
+      <AnimatePresence>
+        {expanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            style={{ overflow: 'hidden' }}
+          >
+            <div style={{
+              background: '#0d0d0d',
+              padding: '10px 14px',
+              fontFamily: FONT,
+              fontSize: '0.72rem',
+              color: '#d4c5a9',
+              lineHeight: 1.9,
+              borderTop: '1px solid #333',
+            }}>
+              {content.articles.map((line, i) => (
+                <div key={i} style={{
+                  paddingLeft: line.startsWith('•') ? '12px' : 0,
+                  color: line.startsWith('Điều') ? '#ffd700' : '#d4c5a9',
+                }}>
+                  {line || '\u00A0'}
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
-
-function DropZone({ id, label, color, children }) {
-  const { setNodeRef, isOver } = useDroppable({ id })
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={{
-        flex: 1,
-        border: `2px dashed ${isOver ? color : '#444'}`,
-        borderRadius: '8px',
-        padding: '12px',
-        background: isOver ? `${color}11` : '#0d0d0d',
-        transition: 'all 0.2s',
-        minHeight: '100px',
-      }}
-    >
-      <div style={{
-        color,
-        fontFamily: "'IBM Plex Mono', monospace",
-        fontSize: '0.75rem',
-        letterSpacing: '0.05em',
-        marginBottom: '10px',
-        textAlign: 'center',
-      }}>
-        {label}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-start' }}>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-const PHASE3_CONNECTIONS = [
-  { from: 'luat_2016', to: 'sit2' },
-  { from: 'luat_2016', to: 'sit4' },
-]
 
 export default function Phase3({ state, dispatch, audio }) {
-  const { activeFile, attempts } = state
-  const [placements, setPlacements] = useState({})
-  const [draggingId, setDraggingId] = useState(null)
-  const [shake, setShake] = useState(false)
+  const { attempts } = state
+  const [currentIdx, setCurrentIdx] = useState(0)
+  const [answers, setAnswers] = useState({})
   const [feedback, setFeedback] = useState(null)
-  const [lawOpened, setLawOpened] = useState(false)
+  const [lawExpanded, setLawExpanded] = useState(false)
+  const [wrongShake, setWrongShake] = useState(false)
+  const [completed, setCompleted] = useState(false)
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  const situation = PHASE3_SITUATIONS[currentIdx]
+  const totalCorrect = Object.values(answers).filter(Boolean).length
 
-  const unplaced = PHASE3_SITUATIONS.filter(s => !placements[s.id])
-  const inHopPhap = PHASE3_SITUATIONS.filter(s => placements[s.id] === 'hop_phap')
-  const inViPham = PHASE3_SITUATIONS.filter(s => placements[s.id] === 'vi_pham')
+  const handleJudge = (choice) => {
+    if (feedback || completed) return
+    const isCorrect = choice === situation.correct
 
-  const allPlaced = Object.keys(placements).length === PHASE3_SITUATIONS.length
-
-  const handleDragEnd = ({ active, over }) => {
-    setDraggingId(null)
-    if (!over) return
-    const zone = over.id
-    if (zone === 'hop_phap' || zone === 'vi_pham') {
-      setPlacements(prev => ({ ...prev, [active.id]: zone }))
-    }
-  }
-
-  const handleCheck = () => {
-    const allCorrect = PHASE3_SITUATIONS.every(s => placements[s.id] === s.correct)
-    if (allCorrect) {
-      setFeedback('correct')
+    if (isCorrect) {
       audio.playCorrect()
-      dispatch({ type: 'PHASE3_CORRECT', connections: PHASE3_CONNECTIONS })
+      setFeedback({ correct: true, text: situation.feedbackCorrect })
+      const next = { ...answers, [situation.id]: true }
+      setAnswers(next)
+
+      setTimeout(() => {
+        setFeedback(null)
+        if (currentIdx + 1 >= PHASE3_SITUATIONS.length) {
+          setCompleted(true)
+          dispatch({ type: 'PHASE3_CORRECT' })
+        } else {
+          setCurrentIdx(prev => prev + 1)
+        }
+      }, 1400)
     } else {
-      setFeedback('wrong')
-      setShake(true)
       audio.playWrong()
+      setWrongShake(true)
+      setFeedback({ correct: false, text: situation.feedbackWrong })
+      setAnswers(prev => ({ ...prev, [situation.id]: false }))
       dispatch({ type: 'PHASE3_ATTEMPT' })
       setTimeout(() => {
-        setShake(false)
+        setWrongShake(false)
         setFeedback(null)
-      }, 500)
+      }, 1200)
     }
-  }
-
-  const handleLawClick = () => {
-    audio.playPaperRustle()
-    setLawOpened(true)
-    dispatch({ type: 'SET_ACTIVE_FILE', id: 'luat_2016' })
   }
 
   const showHint = attempts.p3 >= 3
-  const draggingSit = PHASE3_SITUATIONS.find(s => s.id === draggingId)
-
-  const localActiveFile = lawOpened ? 'luat_2016' : activeFile
 
   return (
     <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
-      {/* Left: Cork area with law card + drag zones */}
+      {/* Left: context panel */}
       <div style={{
-        flex: '0 0 60%',
-        background: '#8B6914',
-        border: '8px solid #5c4008',
-        boxShadow: 'inset 0 0 30px rgba(0,0,0,0.4)',
-        overflow: 'auto',
+        flex: '0 0 42%',
+        background: '#0a0a0a',
+        borderRight: '1px solid #222',
         padding: '16px',
-        position: 'relative',
+        overflow: 'auto',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '12px',
       }}>
-        {/* Law card */}
-        <div style={{ position: 'absolute', top: '8%', left: '3%', zIndex: 10 }}>
-          <EvidenceCard
-            card={{ ...PHASE3_LAW_FILE, position: { top: 0, left: 0 } }}
-            isLocked={false}
-            isActive={localActiveFile === 'luat_2016'}
-            isResolved={false}
-            onClick={handleLawClick}
-          />
+        <div style={{ fontFamily: FONT, fontSize: '0.65rem', color: '#666' }}>
+          Bạn search Google để hiểu quyền lợi của Minh...
         </div>
 
-        {/* Drag and drop area */}
-        <div style={{ marginTop: '160px', padding: '8px' }}>
-          <DndContext
-            sensors={sensors}
-            collisionDetection={pointerWithin}
-            onDragStart={({ active }) => setDraggingId(active.id)}
-            onDragEnd={handleDragEnd}
-          >
-            {/* Unplaced */}
-            {unplaced.length > 0 && (
-              <div style={{ marginBottom: '16px' }}>
-                <div style={{
-                  color: '#f5e6c8',
-                  fontFamily: "'IBM Plex Mono', monospace",
-                  fontSize: '0.7rem',
-                  marginBottom: '8px',
-                  opacity: 0.7,
-                }}>
-                  📋 TÌNH HUỐNG CẦN PHÂN LOẠI:
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                  {unplaced.map(sit => (
-                    <DraggableSituation key={sit.id} sit={sit} isDragging={draggingId === sit.id} />
-                  ))}
-                </div>
-              </div>
-            )}
+        <LawReference expanded={lawExpanded} onToggle={() => setLawExpanded(v => !v)} />
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <DropZone id="hop_phap" label="⚖️ TRONG GIỚI HẠN PHÁP LUẬT" color="#ffaa00">
-                {inHopPhap.map(sit => (
-                  <div
-                    key={sit.id}
-                    style={{
-                      background: sit.color,
-                      border: `1px solid ${feedback === 'correct' ? '#00cc44' : '#c8a84b'}`,
-                      borderRadius: '4px',
-                      padding: '6px 10px',
-                      fontFamily: "'IBM Plex Mono', monospace",
-                      fontSize: '0.75rem',
-                      color: '#2a1a00',
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    📌 {sit.text}
-                  </div>
-                ))}
-              </DropZone>
-
-              <DropZone id="vi_pham" label="🚫 VI PHẠM PHÁP LUẬT" color="#cc0000">
-                {inViPham.map(sit => (
-                  <div
-                    key={sit.id}
-                    style={{
-                      background: sit.color,
-                      border: `1px solid ${feedback === 'correct' ? '#00cc44' : '#c8a84b'}`,
-                      borderRadius: '4px',
-                      padding: '6px 10px',
-                      fontFamily: "'IBM Plex Mono', monospace",
-                      fontSize: '0.75rem',
-                      color: '#2a1a00',
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    📌 {sit.text}
-                  </div>
-                ))}
-              </DropZone>
-            </div>
-
-            {showHint && (
-              <div style={{
-                background: 'rgba(42,26,0,0.9)',
-                border: '1px solid #aa6600',
-                padding: '10px',
-                marginTop: '12px',
-                fontSize: '0.7rem',
-                color: '#ffaa44',
-                fontFamily: "'IBM Plex Mono', monospace",
-                borderRadius: '4px',
+        {/* Progress dots */}
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <span style={{ fontFamily: FONT, fontSize: '0.68rem', color: '#666' }}>TIẾN ĐỘ:</span>
+          {PHASE3_SITUATIONS.map((s, i) => {
+            const done = answers[s.id] !== undefined
+            const wasCorrect = answers[s.id] === true
+            return (
+              <div key={s.id} style={{
+                width: '24px',
+                height: '24px',
+                borderRadius: '50%',
+                border: `2px solid ${!done ? '#444' : wasCorrect ? '#00cc44' : '#cc4444'}`,
+                background: !done ? 'transparent' : wasCorrect ? '#00441a' : '#440000',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontFamily: FONT,
+                fontSize: '0.65rem',
+                color: !done ? '#666' : wasCorrect ? '#00cc44' : '#cc4444',
+                transition: 'all 0.3s',
               }}>
-                💡 Xem lại Điều 5 Luật 2016. Quyền dừng khi: gây tổn hại TÀI SẢN hoặc TRỤC LỢI.
+                {!done ? i + 1 : wasCorrect ? '✓' : '✗'}
               </div>
-            )}
-
-            {allPlaced && feedback !== 'correct' && (
-              <motion.button
-                animate={shake ? { x: [-8, 8, -8, 8, 0] } : { x: 0 }}
-                onClick={handleCheck}
-                style={{
-                  marginTop: '12px',
-                  background: '#cc0000',
-                  border: 'none',
-                  color: '#fff',
-                  padding: '10px',
-                  cursor: 'pointer',
-                  fontFamily: "'IBM Plex Mono', monospace",
-                  fontSize: '0.8rem',
-                  letterSpacing: '0.1em',
-                  width: '100%',
-                  borderRadius: '2px',
-                }}
-              >
-                XÁC NHẬN PHÂN LOẠI
-              </motion.button>
-            )}
-
-            <DragOverlay>
-              {draggingSit && (
-                <div style={{
-                  background: draggingSit.color,
-                  border: '1px solid #ffd700',
-                  borderRadius: '4px',
-                  padding: '10px 12px',
-                  fontFamily: "'IBM Plex Mono', monospace",
-                  fontSize: '0.8rem',
-                  color: '#2a1a00',
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.8)',
-                  pointerEvents: 'none',
-                }}>
-                  📌 {draggingSit.text}
-                </div>
-              )}
-            </DragOverlay>
-          </DndContext>
+            )
+          })}
         </div>
+
+        {showHint && (
+          <div style={{
+            background: '#1a1000',
+            border: '1px solid #aa6600',
+            padding: '10px',
+            fontSize: '0.7rem',
+            color: '#ffaa44',
+            fontFamily: FONT,
+            lineHeight: 1.6,
+            borderRadius: '4px',
+          }}>
+            💡 Xem lại Điều 5 Luật 2016.
+            Quyền dừng khi: gây tổn hại TÀI SẢN hoặc TRỤC LỢI.
+          </div>
+        )}
+
+        {completed && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            style={{
+              background: '#001a08',
+              border: '1px solid #00cc44',
+              padding: '12px',
+              fontFamily: FONT,
+              fontSize: '0.75rem',
+              color: '#00cc44',
+              lineHeight: 1.7,
+              borderRadius: '4px',
+            }}
+          >
+            ✅ Phân tích hoàn tất.
+            <br />Bạn đã hiểu ranh giới pháp lý.
+          </motion.div>
+        )}
       </div>
 
-      {/* Right: File viewer */}
+      {/* Right: judgment panel */}
       <div style={{
-        flex: '0 0 40%',
-        background: '#0a0a0a',
-        borderLeft: '1px solid #333',
-        overflow: 'hidden',
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px',
+        gap: '20px',
       }}>
-        <FileViewer
-          activeFileId={localActiveFile}
-          onTypewriterPlay={audio.playTypewriter}
-        />
+        {!completed ? (
+          <>
+            <div style={{
+              fontFamily: FONT,
+              fontSize: '0.7rem',
+              color: '#666',
+              letterSpacing: '0.1em',
+            }}>
+              TÌNH HUỐNG {currentIdx + 1} / {PHASE3_SITUATIONS.length}
+            </div>
+
+            {/* Situation card */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentIdx}
+                initial={{ x: 60, opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: -60, opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                style={{
+                  background: '#111',
+                  border: '1px solid #444',
+                  borderRadius: '8px',
+                  padding: '24px',
+                  maxWidth: '400px',
+                  width: '100%',
+                  fontFamily: FONT,
+                  fontSize: '0.9rem',
+                  color: '#f0e0c0',
+                  lineHeight: 1.8,
+                  textAlign: 'center',
+                  whiteSpace: 'pre-line',
+                }}
+              >
+                {situation.text}
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Feedback */}
+            <AnimatePresence>
+              {feedback && (
+                <motion.div
+                  initial={{ opacity: 0, y: -8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  style={{
+                    background: feedback.correct ? '#001a0a' : '#1a0000',
+                    border: `1px solid ${feedback.correct ? '#00cc44' : '#cc4444'}`,
+                    borderRadius: '6px',
+                    padding: '12px 16px',
+                    maxWidth: '400px',
+                    width: '100%',
+                    fontFamily: FONT,
+                    fontSize: '0.78rem',
+                    color: feedback.correct ? '#00cc44' : '#ff6666',
+                    lineHeight: 1.7,
+                    textAlign: 'center',
+                    whiteSpace: 'pre-line',
+                  }}
+                >
+                  {feedback.text}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Judgment buttons */}
+            <motion.div
+              animate={wrongShake ? { x: [-10, 10, -10, 10, 0] } : { x: 0 }}
+              style={{ display: 'flex', gap: '16px', width: '100%', maxWidth: '400px' }}
+            >
+              <button
+                onClick={() => handleJudge('hop_phap')}
+                disabled={!!feedback}
+                style={{
+                  flex: 1,
+                  background: '#0d1a0d',
+                  border: '2px solid #ffaa00',
+                  color: '#ffaa00',
+                  padding: '16px',
+                  cursor: feedback ? 'not-allowed' : 'pointer',
+                  fontFamily: FONT,
+                  fontSize: '0.85rem',
+                  letterSpacing: '0.06em',
+                  borderRadius: '6px',
+                  transition: 'all 0.15s',
+                  opacity: feedback ? 0.6 : 1,
+                }}
+                onMouseEnter={e => !feedback && (e.currentTarget.style.background = '#1a2a00')}
+                onMouseLeave={e => !feedback && (e.currentTarget.style.background = '#0d1a0d')}
+              >
+                ⚖️ HỢP PHÁP
+              </button>
+
+              <button
+                onClick={() => handleJudge('vi_pham')}
+                disabled={!!feedback}
+                style={{
+                  flex: 1,
+                  background: '#1a0d0d',
+                  border: '2px solid #cc0000',
+                  color: '#cc0000',
+                  padding: '16px',
+                  cursor: feedback ? 'not-allowed' : 'pointer',
+                  fontFamily: FONT,
+                  fontSize: '0.85rem',
+                  letterSpacing: '0.06em',
+                  borderRadius: '6px',
+                  transition: 'all 0.15s',
+                  opacity: feedback ? 0.6 : 1,
+                }}
+                onMouseEnter={e => !feedback && (e.currentTarget.style.background = '#2a0d0d')}
+                onMouseLeave={e => !feedback && (e.currentTarget.style.background = '#1a0d0d')}
+              >
+                🚫 VI PHẠM PHÁP LUẬT
+              </button>
+            </motion.div>
+
+            <div style={{
+              fontFamily: FONT,
+              fontSize: '0.65rem',
+              color: '#555',
+              textAlign: 'center',
+            }}>
+              Phán quyết cho từng tình huống theo Luật TN 2016
+            </div>
+          </>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            style={{
+              textAlign: 'center',
+              fontFamily: FONT,
+              color: '#00cc44',
+            }}
+          >
+            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>✅</div>
+            <div style={{ fontSize: '1rem', letterSpacing: '0.1em', marginBottom: '8px' }}>
+              PHÁN QUYẾT HOÀN TẤT
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#666' }}>
+              Bạn đã hiểu ranh giới pháp lý...
+            </div>
+          </motion.div>
+        )}
       </div>
     </div>
   )
