@@ -14,6 +14,7 @@ const INITIAL_STATE = {
   activeFile: null,
   connections: [],
   pendingStamp: null,
+  trustScore: 0,
 }
 
 function reducer(state, action) {
@@ -93,6 +94,9 @@ function reducer(state, action) {
 
     case 'STOP_TIMER':
       return { ...state, timerRunning: false }
+
+    case 'UPDATE_TRUST':
+      return { ...state, trustScore: state.trustScore + action.delta }
 
     case 'RESET':
       return { ...INITIAL_STATE }

@@ -1,8 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import { useEffect } from 'react'
-import { PHASE1_CARDS, PHASE3_LAW_FILE } from '../data/gameData.js'
+import { PHASE1_CARDS, PHASE3_LAW_FILE, PHASE3_BLHS_FILE, PHASE3_SEARCH_FILE } from '../data/gameData.js'
 
-const allFiles = [...PHASE1_CARDS, PHASE3_LAW_FILE]
+const allFiles = [...PHASE1_CARDS, PHASE3_LAW_FILE, PHASE3_BLHS_FILE, PHASE3_SEARCH_FILE]
 
 function DiaryContent({ content }) {
   return (
@@ -112,6 +112,44 @@ function ProfileContent({ content }) {
   )
 }
 
+function BrowserContent({ content }) {
+  return (
+    <div>
+      {/* URL bar */}
+      <div style={{
+        background: '#1a1a1a',
+        border: '1px solid #333',
+        borderRadius: '20px',
+        padding: '5px 14px',
+        marginBottom: '14px',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+      }}>
+        <span style={{ color: '#888', fontSize: '0.65rem' }}>🔒</span>
+        <span style={{ color: '#888', fontSize: '0.72rem', letterSpacing: '0' }}>{content.url}</span>
+      </div>
+
+      <div style={{ color: '#666', fontSize: '0.68rem', marginBottom: '12px' }}>
+        {content.summary}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        {content.results.map((r, i) => (
+          <div key={i} style={{ borderBottom: '1px solid #1a1a1a', paddingBottom: '12px' }}>
+            <div style={{ color: '#6699ff', fontSize: '0.82rem', marginBottom: '4px', lineHeight: 1.4 }}>
+              {r.title}
+            </div>
+            <div style={{ color: '#d4c5a9', fontSize: '0.72rem', lineHeight: 1.6, opacity: 0.8 }}>
+              {r.snippet}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function LawContent({ content }) {
   return (
     <div>
@@ -135,6 +173,7 @@ function FileContent({ file }) {
     case 'bank': return <BankContent content={file.content} />
     case 'profile': return <ProfileContent content={file.content} />
     case 'law': return <LawContent content={file.content} />
+    case 'browser': return <BrowserContent content={file.content} />
     default: return null
   }
 }

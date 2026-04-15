@@ -184,6 +184,242 @@ export const PHASE3_SITUATIONS = [
   },
 ]
 
+// Phase 1 cross-reference puzzle
+export const PHASE1_CROSS_REF = {
+  left: [
+    { id: 'cl1', text: 'Nhật ký 14/10:\n"sợ quá, không biết có qua không"' },
+    { id: 'cl2', text: 'Lọ thuốc:\n"uống mỗi đêm, không ngủ được"' },
+    { id: 'cl3', text: 'Ví tiền:\n"3 lần chuyển tiền tăng dần"' },
+  ],
+  right: [
+    { id: 'cr1', text: 'GHI CHÚ TÂM LÝ:\n"nguồn gốc tâm lý — sợ hãi, bất an"' },
+    { id: 'cr2', text: 'Nhật ký 16/10:\n"tìm Thầy Thanh khi lo âu"' },
+    { id: 'cr3', text: 'Điện thoại:\n"Thầy Thanh không đăng ký chính thức"' },
+  ],
+  pairs: [['cl1', 'cr1'], ['cl2', 'cr2'], ['cl3', 'cr3']],
+}
+
+// Phase 3 new evidence files
+export const PHASE3_BLHS_FILE = {
+  id: 'blhs_174',
+  icon: '📜',
+  label: 'ĐIỀU 174 BLHS',
+  position: { top: '50%', left: '5%' },
+  rotation: -2,
+  code: 'HS-007',
+  type: 'law',
+  unlockedBy: 'luat_2016',
+  content: {
+    title: 'BỘ LUẬT HÌNH SỰ 2015',
+    articles: [
+      'Điều 174. Tội lừa đảo chiếm đoạt tài sản:',
+      '',
+      'Người nào bằng thủ đoạn gian dối',
+      'chiếm đoạt tài sản của người khác',
+      'trị giá từ 2.000.000đ trở lên...',
+      '',
+      'thì bị phạt cải tạo không giam giữ',
+      'đến 03 năm hoặc phạt tù từ 06 tháng',
+      'đến 03 năm.',
+    ],
+  },
+}
+
+export const PHASE3_SEARCH_FILE = {
+  id: 'search_results',
+  icon: '🖥️',
+  label: 'KẾT QUẢ SEARCH',
+  position: { top: '20%', left: '65%' },
+  rotation: 2,
+  code: 'WB-008',
+  type: 'browser',
+  unlockedBy: null,
+  content: {
+    url: 'google.com/search?q=bán+bùa+online+lừa+đảo',
+    summary: 'Khoảng 1,240,000 kết quả (0.42 giây)',
+    results: [
+      {
+        title: 'Công an TP.HCM khởi tố nhóm bán "lộc tâm linh" online',
+        snippet: 'Chiếm đoạt hơn 500 triệu đồng từ hàng trăm nạn nhân qua mạng xã hội...',
+      },
+      {
+        title: 'Cảnh báo: Hàng trăm sinh viên bị lừa qua group Facebook tâm linh mùa thi',
+        snippet: 'Các nhóm online lợi dụng áp lực thi cử để dụ dỗ sinh viên nộp tiền mua "lộc"...',
+      },
+      {
+        title: 'Thầy phong thủy online lĩnh 7 năm tù vì lừa đảo dưới danh nghĩa tâm linh',
+        snippet: 'Bị cáo đã thu tiền từ hàng trăm nạn nhân trong 2 năm với chiêu "bùa đặc biệt"...',
+      },
+    ],
+  },
+}
+
+// Phase 3 law drag puzzle data
+export const PHASE3_LAW_TAGS = [
+  {
+    id: 'tag_dieu24',
+    label: '📜 Điều 24 HP 2013',
+    desc: 'Quyền tự do tín ngưỡng',
+    color: '#0d1a0d',
+    border: '#00cc44',
+  },
+  {
+    id: 'tag_dieu5',
+    label: '📜 Điều 5 Luật TN 2016',
+    desc: 'Nghiêm cấm trục lợi tâm linh',
+    color: '#1a1a00',
+    border: '#ffaa00',
+  },
+  {
+    id: 'tag_dieu174',
+    label: '📜 Điều 174 BLHS',
+    desc: 'Lừa đảo chiếm đoạt tài sản',
+    color: '#1a0000',
+    border: '#cc0000',
+  },
+]
+
+export const PHASE3_LAW_SITUATIONS = [
+  {
+    id: 'lsit1',
+    text: 'Minh thắp hương\nthờ cúng tổ tiên tại nhà',
+    correctTag: 'tag_dieu24',
+    hint: 'Tín ngưỡng truyền thống\n→ được hiến pháp bảo hộ',
+  },
+  {
+    id: 'lsit2',
+    text: "Thầy Thanh:\n'Không nộp tiền sẽ bị trừng phạt'",
+    correctTag: 'tag_dieu5',
+    hint: 'Đe dọa, ép buộc\n→ hành vi bị nghiêm cấm',
+  },
+  {
+    id: 'lsit3',
+    text: 'Thầy Thanh thu 3.2 triệu\ntừ Minh qua bán lộc/bùa',
+    correctTag: 'tag_dieu174',
+    hint: 'Chiếm đoạt tài sản\n→ dấu hiệu lừa đảo',
+  },
+]
+
+// Phase 4 dialogue tree
+export const PHASE4_DIALOGUE_ROUNDS = [
+  {
+    id: 'r1',
+    situation: 'Minh mở cửa, mặt mệt mỏi.\nMinh: "Anh/chị... có chuyện gì vậy?"',
+    choices: [
+      {
+        id: 'r1a',
+        text: '"Em biết em đang bị lừa không?"',
+        response: 'Minh: "Anh/chị không hiểu gì hết!" [đóng cửa]',
+        trustDelta: -15,
+        nextRound: 'r1',
+        type: 'bad',
+        explanation: 'Phán xét trực tiếp khiến Minh phòng thủ. Em cảm thấy bị tấn công.',
+      },
+      {
+        id: 'r1b',
+        text: '"Em có ổn không? Trông em mệt lắm."',
+        response: 'Minh: "Em... lo thi quá anh/chị ơi..."',
+        trustDelta: 10,
+        nextRound: 'r2',
+        type: 'best',
+      },
+      {
+        id: 'r1c',
+        text: '"Anh/chị cần nói chuyện về tài chính của em."',
+        response: 'Minh: "Tiền của em, em có quyền tiêu mà."',
+        trustDelta: -5,
+        nextRound: 'r2',
+        type: 'okay',
+        explanation: 'Bắt đầu bằng tiền khiến Minh cảm thấy bị kiểm soát.',
+      },
+    ],
+  },
+  {
+    id: 'r2',
+    situation: 'Minh: "Mà Thầy Thanh nói em có duyên,\nsẽ được phù hộ thi đậu..."',
+    choices: [
+      {
+        id: 'r2a',
+        text: '"Thầy đó lừa đảo, em ngu quá!"',
+        response: 'Minh tức giận, đóng lòng lại.',
+        trustDelta: -20,
+        nextRound: 'r2',
+        type: 'bad',
+        explanation: 'Xúc phạm trực tiếp → Minh càng bảo vệ niềm tin của mình.',
+      },
+      {
+        id: 'r2b',
+        text: '"Nhà mình thờ cúng tổ tiên lâu đời,\ntổ tiên mình phù hộ mình thôi em."',
+        response: 'Minh: "Ừ... em cũng nghĩ vậy..."',
+        trustDelta: 10,
+        nextRound: 'r3',
+        type: 'best',
+      },
+      {
+        id: 'r2c',
+        text: '"Em đã kiểm tra thông tin Thầy chưa?"',
+        response: 'Minh: "Chưa... nhưng mọi người đều tin mà..."',
+        trustDelta: 5,
+        nextRound: 'r3',
+        type: 'okay',
+      },
+    ],
+  },
+  {
+    id: 'r3',
+    situation: 'Minh: "Nhưng khoa học cũng không giải thích\nđược hết mọi thứ mà.\nSao biết chắc Thầy Thanh là lừa đảo?"',
+    choices: [
+      {
+        id: 'r3a',
+        text: '"Vì Thầy lấy tiền và đe dọa em.\nĐó là lừa đảo dù có phép thuật hay không."',
+        response: 'Minh lặng im, suy nghĩ...',
+        trustDelta: 15,
+        nextRound: 'r4',
+        type: 'good',
+      },
+      {
+        id: 'r3b',
+        text: '"Em có thể kiểm tra:\nThầy có đăng ký hoạt động tôn giáo\nchính thức không?"',
+        response: 'Minh: "Ừ... em chưa nghĩ đến điều đó..."',
+        trustDelta: 20,
+        nextRound: 'r4',
+        type: 'best',
+      },
+      {
+        id: 'r3c',
+        text: '"Khoa học không giải thích được\nkhông có nghĩa là Thầy Thanh\ngiải thích được đúng."',
+        response: 'Minh: "Hmm... nghe cũng có lý..."',
+        trustDelta: 10,
+        nextRound: 'r4',
+        type: 'good',
+      },
+    ],
+  },
+  {
+    id: 'r4',
+    situation: 'Minh: "Vậy... em phải làm gì bây giờ?\nEm đã chuyển tiền rồi..."',
+    trustGated: true,
+    choicesHigh: [
+      {
+        id: 'r4_high',
+        text: '"Đây là dấu hiệu lừa đảo theo Điều 174 BLHS.\nEm có thể trình báo công an để lấy lại tiền."',
+        response: 'Minh: "Thật không? Em không biết điều đó..."',
+        trustDelta: 15,
+        type: 'best',
+      },
+    ],
+    choicesLow: [
+      {
+        id: 'r4_low',
+        text: '"Anh/chị không chắc, nhưng mình tìm hiểu cùng nhé."',
+        response: 'Minh: "Thôi... để em nghĩ thêm."',
+        trustDelta: 5,
+        type: 'okay',
+      },
+    ],
+  },
+]
+
 export const PHASE4_ACTIONS = [
   {
     id: 'action1',
